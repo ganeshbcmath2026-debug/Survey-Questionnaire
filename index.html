@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Survey: Local teaching materials in mathematics</title>
+<link href="https://fonts.googleapis.com/css2?family=Lexend:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#eef4f8;--grid:#d5e3ee;--card:#fff;--ink:#14263a;--soft:#4d6176;--blue:#1757a6;--on:#fff;--line:#c3d2e0;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0f1a26;--grid:#1a2a3b;--card:#172536;--ink:#e8f0f8;--soft:#a5b8cc;--blue:#7db4f5;--on:#0f1a26;--line:#33495f;--bad:#ff8a80}}
+*{box-sizing:border-box}
+body{margin:0;font:16px/1.5 Lexend,system-ui,sans-serif;color:var(--ink);background:var(--bg) linear-gradient(var(--grid) 1px,transparent 1px) 0 0/24px 24px;background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px)}
+main{max-width:680px;margin:auto;padding:16px}
+h1{font-size:1.5rem;line-height:1.3;margin:8px 0}
+h2{font-size:1.1rem;margin:28px 0 8px;color:var(--blue)}
+.card,fieldset{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;margin:0 0 10px;min-width:0}
+legend{float:left;width:100%;font-weight:500;margin-bottom:8px;padding:0}
+.opts{clear:both;display:flex;flex-wrap:wrap;gap:6px}
+.opts label{position:relative;cursor:pointer}
+.opts input{position:absolute;opacity:0}
+.opts span{display:block;border:1px solid var(--line);border-radius:6px;padding:8px 12px}
+.opts input:checked+span{background:var(--blue);border-color:var(--blue);color:var(--on)}
+.opts input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.likert{display:grid;grid-template-columns:repeat(5,1fr)}
+.likert span{text-align:center;padding:10px 0;font-weight:500}
+input[type=password],input[type=text],input[type=number]{font:inherit;width:100%;padding:8px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;clear:both}
+.miss{border:2px solid var(--bad)}
+button{font:700 1rem Lexend,system-ui,sans-serif;background:var(--blue);color:var(--on);border:0;border-radius:8px;padding:14px;width:100%;margin:12px 0;cursor:pointer}
+button:disabled{opacity:.6}
+#bar{position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line);padding:8px 16px;font-size:.85rem;z-index:2}
+progress{width:100%;height:8px;accent-color:var(--blue)}
+.note{color:var(--soft);font-size:.9rem}
+#msg{color:var(--bad);font-weight:500}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="bar" hidden><span id="count"></span><progress id="prog" value="0" max="40"></progress></div>
+<main>
+<div class="card">
+  <h1>Students’ Perceptions of the Effectiveness of Locally Constructed Teaching Materials in Learning Mathematics</h1>
+  <p class="note">For secondary level students (Grades 9 and 10) studying in community schools.</p>
+  <p id="test" class="note" hidden><strong>Test mode:</strong> answers are not being collected yet.</p>
+</div>
+<form id="form" novalidate>
+  <h2>Demographic information</h2>
+  <div id="demo"></div>
+  <h2>Instructions</h2>
+  <div class="card">
+    <p>Locally constructed teaching materials are learning aids made from things easily found in your community. Examples are models made from cardboard, paper, bamboo, wood, sticks, stones or bottle caps. In this form, they are called <strong>local materials</strong>.</p>
+    <p>Read each statement carefully. Choose only one box. There are no right or wrong answers. Your answers will be kept confidential and will be used only for academic research.</p>
+    <p class="note">SA = Strongly Agree, A = Agree, N = Neutral, D = Disagree, SD = Strongly Disagree</p>
+  </div>
+  <h2>Screening question</h2>
+  <div id="screen"></div>
+  <p id="stop" class="card" hidden>Please stop here. Press the button below to return the form.</p>
+  <div id="main" hidden></div>
+  <p id="msg" role="alert"></p>
+  <button id="send">Submit answers</button>
+</form>
+<div id="done" class="card" hidden>
+  <h2>Thank you for your participation.</h2>
+  <p id="result"></p>
+  <button id="dl" hidden>Download this response (CSV)</button>
+  <button id="next">Start a new form</button>
+</div>
+<p class="note"><a href="#admin" style="color:var(--blue)">Admin login</a></p>
+<div id="admin" hidden>
+  <p><a href="" id="back" style="color:var(--blue)">Back to the survey</a></p>
+  <form id="login" class="card">
+    <h2>Admin login</h2>
+    <input type="password" id="pass" placeholder="Admin password" aria-label="Admin password" autocomplete="current-password">
+    <button id="go">Log in</button>
+    <p id="err" role="alert"></p>
+  </form>
+  <div id="panel" hidden>
+    <h2 id="total"></h2>
+    <button id="refresh">Refresh</button>
+    <button id="out">Log out</button>
+    <div class="card"><label for="pick">Choose a student</label><br><select id="pick" style="font:inherit;width:100%;padding:8px"></select></div>
+    <div id="view"></div>
+    <button id="del" style="background:var(--bad)">Delete this form</button>
+  </div>
+</div>
+</main>
+<script>
+// Paste your Google Apps Script web app URL between the quotes:
+const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzWlBW5z_wpaKXil56_dq3dMGcBZ1z_DPpndBOf9GJ1fgjtwhGM84_Lwh8a3sjiQ9AWEw/exec";
+
+const edu = ["Cannot read/write","Basic (up to Grade 8)","Secondary (Grade 9–12)","Bachelor’s or above"];
+const job = ["Agriculture","Business","Service/job","Foreign employment","Daily wage/labour"];
+const demo = [
+ ["name","Full name","text"],
+ ["gender","Gender",["Male","Female","Other"]],
+ ["grade","Grade",["9","10"]],
+ ["age","Age (years)",[10,25]],
+ ["ethnic","Ethnic group",["Brahmin/Chhetri","Janajati","Madhesi","Dalit","Muslim","Other"]],
+ ["family","Number of family members",[1,50]],
+ ["fedu","Father’s education",edu],
+ ["medu","Mother’s education",edu],
+ ["focc","Father’s occupation",[...job,"Other"]],
+ ["mocc","Mother’s occupation",[...job,"Housework","Other"]]
+];
+const sections = [
+["A. Use of Local Materials",["My mathematics teacher uses local materials regularly in class.","My teacher explains clearly how to use each material.","The materials match the lesson being taught.","I get chances to use the materials myself.","My teacher uses local materials for different topics in mathematics."]],
+["B. Quality of Local Materials",["The local materials are easy to use.","The materials are clearly visible to all students in class.","The materials are attractive to me.","The materials are safe to handle.","There are enough materials for all students in my class."]],
+["C. Understanding of Mathematical Concepts",["Local materials help me connect mathematical ideas with real objects.","Local materials make difficult topics easier to understand.","Local materials help me understand geometrical shapes.","Local materials help me understand mathematical formulas.","I remember lessons longer when local materials are used."]],
+["D. Interest and Motivation",["I enjoy mathematics lessons that use local materials.","I look forward to mathematics classes where local materials are used.","I pay more attention when local materials are used.","Local materials make me curious about new topics.","I want my teacher to use local materials more often."]],
+["E. Classroom Participation",["I participate actively in activities that use local materials.","I ask more questions when local materials are used.","I share my ideas during material-based activities.","I work with my classmates while using local materials.","I help to make local materials for mathematics lessons."]],
+["F. Confidence in Mathematics",["I feel confident in lessons that use local materials.","I feel relaxed when answering questions in lessons that use local materials.","I can explain a concept to others using local materials.","I feel sure of my answers when I use local materials.","I feel free to try different answers during material-based activities."]],
+["G. Perceived Mathematics Achievement",["My mathematics marks have improved since my teacher began using local materials.","I feel better prepared for mathematics examinations because of local materials.","My problem-solving skill has improved through local materials.","Local materials help me with my mathematics homework.","Local materials help me apply mathematics in daily life."]],
+["H. School Support and Resources for Local Materials",["My school has enough space to store local materials.","There is enough class time to use local materials in lessons.","The size of my class allows all students to use local materials.","The local materials in my class last for a long time.","My school supports the making of local materials for mathematics lessons."]]
+];
+
+const $ = id => document.getElementById(id);
+const radios = (name, values, labels = values, cls = "") =>
+  `<div class="opts ${cls}">${values.map((v,i) =>
+    `<label><input type="radio" name="${name}" value="${v}"><span>${labels[i]}</span></label>`).join("")}</div>`;
+const box = (title, body) => `<fieldset><legend>${title}</legend>${body}</fieldset>`;
+
+$("demo").innerHTML = demo.map(([n,t,o]) => box(t, o === "text"
+  ? `<input type="text" name="${n}" maxlength="80" autocomplete="off" aria-label="${t}">`
+  : typeof o[0] === "number"
+  ? `<input type="number" name="${n}" min="${o[0]}" max="${o[1]}" inputmode="numeric" aria-label="${t}">`
+  : radios(n,o))).join("");
+$("screen").innerHTML = box("Does your mathematics teacher use local materials in your class?",
+  radios("screen",["Yes","No"],["Yes (please continue)","No (please stop here)"]));
+let q = 0;
+$("main").innerHTML = sections.map(([title,items]) => `<h2>${title}</h2>` + items.map(s => {
+  q++;
+  return box(`${q}. ${s}`, radios("q"+q, [5,4,3,2,1], ["SA","A","N","D","SD"], "likert"));
+}).join("")).join("");
+
+const form = $("form");
+const keys = [...demo.map(d => d[0]), "screen", ...Array.from({length:40},(_,i) => "q"+(i+1))];
+let record = null;
+const labels = [...demo.map(d => d[1]), "Teacher uses local materials?",
+  ...sections.flatMap(x => x[1]).map((t,i) => `${i+1}. ${t}`)];
+$("test").hidden = !!SCRIPT_URL;
+
+form.addEventListener("input", e => {
+  e.target.closest("fieldset").classList.remove("miss");
+  const data = new FormData(form), s = data.get("screen");
+  $("main").hidden = $("bar").hidden = s !== "Yes";
+  $("stop").hidden = s !== "No";
+  const n = keys.filter(k => k[0] === "q" && data.get(k)).length;
+  $("prog").value = n;
+  $("count").textContent = `${n} of 40 statements answered`;
+});
+
+form.addEventListener("submit", async e => {
+  e.preventDefault();
+  const data = new FormData(form);
+  const needed = data.get("screen") === "No" ? keys.slice(0, demo.length + 1) : keys;
+  const bad = needed.filter(k => {
+    const el = form.querySelector(`[name="${k}"]`);
+    const v = (data.get(k) || "").trim();
+    return !v || (el.type === "number" && (!el.checkValidity() || !Number.isInteger(+v)));
+  });
+  form.querySelectorAll(".miss").forEach(f => f.classList.remove("miss"));
+  if (bad.length) {
+    bad.forEach(k => form.querySelector(`[name="${k}"]`).closest("fieldset").classList.add("miss"));
+    $("msg").textContent = `Please answer or correct the ${bad.length} question(s) marked in red.`;
+    form.querySelector(".miss").scrollIntoView({block:"center"});
+    return;
+  }
+  record = {};
+  keys.forEach(k => record[k] = needed.includes(k) ? data.get(k).trim() : "");
+  $("msg").textContent = "";
+  $("send").disabled = true;
+  $("send").textContent = "Sending…";
+  try {
+    if (SCRIPT_URL) {
+      const res = await fetch(SCRIPT_URL, {method:"POST", body:JSON.stringify({...record, labels})});
+      if (!(await res.json()).ok) throw new Error();
+    }
+    form.hidden = $("bar").hidden = true;
+    $("done").hidden = false;
+    $("dl").hidden = !!SCRIPT_URL;
+    $("result").textContent = SCRIPT_URL ? "Your answers have been sent."
+      : "Test mode: your answers were not sent. You can download them below.";
+    scrollTo(0,0);
+  } catch {
+    $("msg").textContent = "Your answers could not be sent. Check the internet connection and press Submit again.";
+  }
+  $("send").disabled = false;
+  $("send").textContent = "Submit answers";
+});
+
+$("dl").onclick = () => {
+  const csv = keys.join(",") + "\n" + keys.map(k => `"${record[k].replace(/"/g,'""')}"`).join(",");
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], {type:"text/csv"}));
+  a.download = "response.csv";
+  a.click();
+};
+$("next").onclick = () => location.reload();
+
+// Admin area: the password is checked by the Google script, not by this page
+let adminPass = "", rows = [];
+const survey = [...document.querySelector("main").children].filter(el => el.id !== "admin");
+function route() {
+  const on = location.hash === "#admin";
+  survey.forEach(el => el.style.display = on ? "none" : "");
+  $("bar").style.display = on ? "none" : "";
+  $("admin").hidden = !on;
+  scrollTo(0,0);
+}
+addEventListener("hashchange", route);
+route();
+$("back").onclick = e => { e.preventDefault(); location.hash = ""; };
+
+async function load() {
+  $("err").textContent = "Loading…";
+  try {
+    if (!SCRIPT_URL) throw new Error("Add your web app URL to SCRIPT_URL first.");
+    const res = await fetch(SCRIPT_URL, {method:"POST", body:JSON.stringify({action:"admin", password:adminPass})});
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || "Could not log in.");
+    rows = out.rows;
+    $("err").textContent = "";
+    $("login").hidden = true;
+    $("panel").hidden = false;
+    $("total").textContent = `Forms submitted: ${rows.length}`;
+    $("pick").replaceChildren(...rows.map((r,i) => new Option(`${i+1}. ${r[1]} (Grade ${r[3]})`, i)));
+    show();
+  } catch (error) {
+    $("err").textContent = error.message;
+    if (!$("panel").hidden) alert(error.message);
+  }
+}
+function show() {
+  const row = rows[$("pick").value];
+  $("del").hidden = !row;
+  if (!row) return $("view").replaceChildren();
+  const words = {5:"Strongly Agree",4:"Agree",3:"Neutral",2:"Disagree",1:"Strongly Disagree"};
+  $("view").replaceChildren(...["Submitted at", ...labels].map((label,i) => {
+    const card = document.createElement("div"), q = document.createElement("div"), a = document.createElement("strong");
+    card.className = "card";
+    q.textContent = label;
+    a.textContent = (i > labels.length - 40 ? words[row[i]] : row[i]) || "Not answered";
+    card.append(q, a);
+    return card;
+  }));
+}
+$("login").onsubmit = e => { e.preventDefault(); adminPass = $("pass").value; load(); };
+$("pick").onchange = show;
+$("refresh").onclick = load;
+$("del").onclick = async () => {
+  const row = rows[$("pick").value];
+  if (!row || !confirm(`Delete the form of ${row[1]}? This removes it from the Google Sheet.`)) return;
+  $("del").disabled = true;
+  try {
+    const res = await fetch(SCRIPT_URL, {method:"POST", body:JSON.stringify({action:"delete", password:adminPass, row})});
+    const out = await res.json();
+    if (!out.ok) throw new Error(out.error || "Could not delete the form.");
+    await load();
+  } catch (error) {
+    alert(error.message);
+  }
+  $("del").disabled = false;
+};
+$("out").onclick = () => location.reload();
+</script>
+</body>
+</html>
